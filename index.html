@@ -3,14 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>ระบบ HR</title>
+<title>บริษัท เค เค กรุ๊ป แอนด์ โค จำกัด</title>
+<meta name="theme-color" content="#224891">
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <style>
-  :root { --g:#06C755; --b:#2F80ED; --bg:#F5F6F8; --t:#1F2328; --m:#6B7280; --r:#E5484D; --line:#ECEEF1; }
+  /* ธีมบริษัท: main = น้ำเงิน #224891, sub = ส้ม #EB721C */
+  :root {
+    --g:#224891; --g-dark:#1A3870; --g-soft:#E9EEF7; --g-text:#1A3870;    /* main */
+    --b:#EB721C; --b-dark:#C85E12; --b-soft:#FDF0E6; --b-text:#A9500F;    /* sub */
+    --bg:#F4F6FA; --t:#1F2328; --m:#6B7280; --r:#D93B3B; --line:#E8EBF1;
+  }
   * { box-sizing:border-box; }
   body { margin:0; font-family:-apple-system,"Sarabun","Noto Sans Thai","Leelawadee UI",sans-serif; background:var(--bg); color:var(--t); }
-  header { background:var(--g); color:#fff; padding:16px 18px; }
-  header h1 { margin:0; font-size:18px; }
+  header { background:var(--g); color:#fff; padding:16px 18px; border-bottom:4px solid var(--b); }
+  header h1 { margin:0; font-size:17px; line-height:1.35; }
   header p { margin:4px 0 0; font-size:13px; opacity:.9; }
   main { padding:14px; max-width:480px; margin:auto; }
   .card { background:#fff; border-radius:14px; padding:16px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
@@ -19,38 +25,46 @@
   .date { text-align:center; color:var(--m); font-size:14px; margin-bottom:14px; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
-  .stat { background:var(--bg); border-radius:10px; padding:10px; text-align:center; }
+  .stat { background:var(--g-soft); border-radius:10px; padding:10px; text-align:center; }
+  .stat b { color:var(--g); }
   .stat b { display:block; font-size:20px; margin-top:2px; }
   .stat small { color:var(--m); font-size:11px; }
   button { width:100%; border:0; border-radius:12px; padding:14px; font-size:16px; font-weight:600; cursor:pointer; font-family:inherit; }
-  .btn { background:var(--g); color:#fff; } .btn-b { background:var(--b); color:#fff; } .btn2 { background:#EEF0F3; color:var(--t); } .btn-r { background:#FDE8E8; color:var(--r); }
+  .btn { background:var(--g); color:#fff; } .btn-b { background:var(--b); color:#fff; } .btn2 { background:#EEF0F3; color:var(--t); } .btn-r { background:#FDECEC; color:var(--r); }
+  .btn:active { background:var(--g-dark); } .btn-b:active, .btn-o:active { background:var(--b-dark); }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--g); box-shadow:0 0 0 3px var(--g-soft); }
   button:disabled { opacity:.45; }
   label { display:block; font-size:13px; color:var(--m); margin:12px 0 4px; }
   input, select, textarea { width:100%; padding:12px; border:1px solid #D6D9DE; border-radius:10px; font-size:16px; font-family:inherit; background:#fff; color:var(--t); }
   input[type=file] { padding:10px; font-size:14px; }
   textarea { resize:vertical; min-height:80px; }
-  .hint { background:#F0FAF4; border-radius:10px; padding:10px 12px; font-size:13px; color:#067A3A; margin-top:8px; }
-  .hint.b { background:#EEF5FE; color:#1D5FB8; }
+  .hint { background:var(--g-soft); border-radius:10px; padding:10px 12px; font-size:13px; color:var(--g-text); margin-top:8px; }
+  .hint.b { background:var(--b-soft); color:var(--b-text); }
   .row { display:flex; justify-content:space-between; gap:8px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px; }
   .row:last-child { border:0; }
   .row span:last-child { text-align:right; }
   .muted { color:var(--m); font-size:13px; }
   .msg { text-align:center; padding:14px; border-radius:12px; margin-top:12px; font-weight:600; white-space:pre-line; }
   .msg:empty { display:none; }
-  .msg.ok { background:#E7F8EE; color:#067A3A; } .msg.err { background:#FDE8E8; color:var(--r); } .msg.info { background:#EEF0F3; }
+  .msg.ok { background:var(--g-soft); color:var(--g-text); } .msg.err { background:#FDECEC; color:var(--r); } .msg.info { background:#EEF0F3; }
   .badge { font-size:12px; padding:2px 8px; border-radius:99px; background:#EEF0F3; white-space:nowrap; }
-  .badge.APPROVED { background:#E7F8EE; color:#067A3A; } .badge.REJECTED { background:#FDE8E8; color:var(--r); } .badge.PENDING { background:#FFF4D6; color:#8A5A00; }
+  .badge.APPROVED { background:var(--g-soft); color:var(--g-text); } .badge.REJECTED { background:#FDECEC; color:var(--r); } .badge.PENDING { background:var(--b-soft); color:var(--b-text); }
   .nav { display:flex; gap:8px; overflow-x:auto; margin-bottom:12px; }
   .nav button { width:auto; padding:9px 14px; font-size:14px; white-space:nowrap; }
   .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:6px; margin-bottom:6px; }
-  .tag.ot { background:#E7F8EE; color:#067A3A; } .tag.lv { background:#EEF5FE; color:#1D5FB8; }
+  .tag.ot { background:var(--g-soft); color:var(--g-text); } .tag.lv { background:var(--b-soft); color:var(--b-text); }
+  .msg.warn { background:var(--b-soft); color:var(--b-text); }
+  .btn-o { background:var(--b); color:#fff; }
+  .offbox { background:#FFF9F4; border:1px solid #F7C9A6; border-radius:12px; padding:12px; margin-top:12px; }
+  .big button { padding:20px 14px; font-size:18px; }
+  .linkbtn { background:none; color:var(--g); font-size:14px; font-weight:400; padding:10px; text-decoration:underline; }
   .hidden { display:none !important; }
   .center { text-align:center; padding:40px 0; color:var(--m); }
 </style>
 </head>
 <body>
 <header>
-  <h1>ระบบ HR</h1>
+  <h1>บริษัท เค เค กรุ๊ป แอนด์ โค จำกัด</h1>
   <p id="who">กำลังโหลด...</p>
 </header>
 
@@ -79,22 +93,59 @@
     </div>
   </section>
 
-  <!-- ลงเวลา -->
+  <!-- ภาพรวม (page=home) -->
   <section id="home" class="hidden">
     <div class="card">
-      <div class="clock" id="clock">--:--</div>
-      <div class="date" id="today"></div>
+      <div class="clock" id="hClock">--:--</div>
+      <div class="date" id="hDate"></div>
       <div class="grid" style="margin-bottom:14px">
-        <div class="stat"><span class="muted">เข้างาน</span><b id="tIn">-</b></div>
-        <div class="stat"><span class="muted">ออกงาน</span><b id="tOut">-</b></div>
+        <div class="stat"><span class="muted">เข้างาน</span><b id="hIn">-</b></div>
+        <div class="stat"><span class="muted">ออกงาน</span><b id="hOut">-</b></div>
       </div>
       <div class="grid">
-        <button class="btn" id="btnIn" onclick="punch('checkin')">เช็คอิน</button>
-        <button class="btn2" id="btnOut" onclick="punch('checkout')">เช็คเอาท์</button>
+        <button class="btn" id="hBtnIn" onclick="punch('checkin','h')">เช็คอิน</button>
+        <button class="btn2" id="hBtnOut" onclick="punch('checkout','h')">เช็คเอาท์</button>
       </div>
-      <div class="msg" id="punchMsg"></div>
-      <p class="muted" style="text-align:center;margin:12px 0 0">กะงาน <span id="shift"></span> · เวลาที่บันทึกใช้เวลาของระบบ</p>
+      <div class="msg" id="hMsg"></div>
+      <div class="offbox hidden" id="hOff">
+        <div class="muted" id="hOffAddr"></div>
+        <label>อยู่ที่ไหน / ไปทำอะไร</label>
+        <textarea id="hOffNote" maxlength="300" placeholder="เช่น พบลูกค้า บ.ABC บางนา / ส่งของที่ไซต์งาน"></textarea>
+        <div class="grid" style="margin-top:10px">
+          <button class="btn2" onclick="cancelOff('h')">ยกเลิก</button>
+          <button class="btn-o" id="hOffOk" onclick="confirmOff('h')">ยืนยันลงเวลา</button>
+        </div>
+      </div>
+      <p class="muted" style="text-align:center;margin:12px 0 0">กะงาน <span class="shift"></span> · เวลาที่บันทึกใช้เวลาของระบบ</p>
     </div>
+  </section>
+
+  <!-- ลงเวลาอย่างเดียว (page=checkin) -->
+  <section id="checkin" class="hidden">
+    <div class="card">
+      <div class="clock" id="cClock">--:--</div>
+      <div class="date" id="cDate"></div>
+      <div class="grid" style="margin-bottom:14px">
+        <div class="stat"><span class="muted">เข้างาน</span><b id="cIn">-</b></div>
+        <div class="stat"><span class="muted">ออกงาน</span><b id="cOut">-</b></div>
+      </div>
+      <div class="grid big">
+        <button class="btn" id="cBtnIn" onclick="punch('checkin','c')">เช็คอิน</button>
+        <button class="btn2" id="cBtnOut" onclick="punch('checkout','c')">เช็คเอาท์</button>
+      </div>
+      <div class="msg" id="cMsg"></div>
+      <div class="offbox hidden" id="cOff">
+        <div class="muted" id="cOffAddr"></div>
+        <label>อยู่ที่ไหน / ไปทำอะไร</label>
+        <textarea id="cOffNote" maxlength="300" placeholder="เช่น พบลูกค้า บ.ABC บางนา / ส่งของที่ไซต์งาน"></textarea>
+        <div class="grid" style="margin-top:10px">
+          <button class="btn2" onclick="cancelOff('c')">ยกเลิก</button>
+          <button class="btn-o" id="cOffOk" onclick="confirmOff('c')">ยืนยันลงเวลา</button>
+        </div>
+      </div>
+      <p class="muted" style="text-align:center;margin:12px 0 0">กะงาน <span class="shift"></span> · เวลาที่บันทึกใช้เวลาของระบบ</p>
+    </div>
+    <button class="linkbtn" onclick="show('home')">ดูภาพรวม / เมนูอื่น</button>
   </section>
 
   <!-- ขอ OT -->
@@ -165,12 +216,14 @@
 <script>
 /* ======== ตั้งค่า 2 ค่านี้ ======== */
 const LIFF_ID = '2012903229-gXliQaWX';                                  // เช่น 2001234567-AbCdEfGh
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbxdBja62sfjhr2deaMtXPbNPdbo6oAD0N1fV-KEs_5eiy2rkIyMV3Tq6FGtg12T49G1vQ/exec';  // URL Web App ของ Apps Script
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyRgsuguYKfzxcomktV9IgEM0OddW-IpKCy25kMdKxeQjCVh4cxok9dSv_kBJTHB6RZ4Q/exec';  // URL Web App ของ Apps Script
 /* ================================= */
 
 let ME = null;
 const $ = id => document.getElementById(id);
-const PAGES = ['loading', 'register', 'home', 'ot', 'leave', 'history', 'approve'];
+const PAGES = ['loading', 'register', 'home', 'checkin', 'ot', 'leave', 'history', 'approve'];
+const PUNCH = ['h', 'c'];        // h = การ์ดลงเวลาในหน้าภาพรวม, c = หน้า checkin
+const POS = {};                  // ตำแหน่งล่าสุดที่รอยืนยันนอกสถานที่
 const STATUS_TH = { PENDING: 'รออนุมัติ', APPROVED: 'อนุมัติ', REJECTED: 'ไม่อนุมัติ', CANCELLED: 'ยกเลิก' };
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const localDate = (d = new Date()) => d.toLocaleDateString('sv-SE');   // yyyy-mm-dd
@@ -186,13 +239,13 @@ async function api(action, data = {}) {
 }
 
 function setMsg(el, r) {
-  el.className = 'msg ' + (r.ok === true ? 'ok' : r.ok === false ? 'err' : 'info');
+  el.className = 'msg ' + (r.warn ? 'warn' : r.ok === true ? 'ok' : r.ok === false ? 'err' : 'info');
   el.innerHTML = esc(r.msg) + (r.detail ? `<div style="font-weight:400;font-size:13px;margin-top:4px">${esc(r.detail)}</div>` : '');
 }
 
 function show(p) {
   PAGES.forEach(x => $(x).classList.toggle('hidden', x !== p));
-  $('nav').classList.toggle('hidden', !ME);
+  $('nav').classList.toggle('hidden', !ME || p === 'checkin');   // หน้า checkin แสดงแค่ปุ่มลงเวลา
   document.querySelectorAll('#nav button').forEach(b => {
     if (b.id === 'navApprove' && !ME?.emp.isManager) return;
     b.className = b.dataset.p === p ? 'btn' : 'btn2';
@@ -218,7 +271,7 @@ async function main() {
     if (!r.ok) throw new Error(r.msg);
     ME = r;
     $('who').textContent = `${r.emp.name} · ${r.emp.id}`;
-    $('shift').textContent = r.emp.shift;
+    document.querySelectorAll('.shift').forEach(el => { el.textContent = r.emp.shift; });
     $('navApprove').classList.toggle('hidden', !r.emp.isManager);
     $('otType').innerHTML = r.otTypes.map(t => `<option value="${t.code}">${esc(t.label)}</option>`).join('');
     $('lvType').innerHTML = r.leaveTypes.map(t => `<option value="${t.code}">${esc(t.label)} (คงเหลือ ${t.remaining} วัน)</option>`).join('');
@@ -226,7 +279,7 @@ async function main() {
     otHint(); calcHours(); renderToday(); renderBalance(); lvChange();
     let p = getPage();
     if (p === 'approve' && !r.emp.isManager) p = 'home';
-    show(['home', 'ot', 'leave', 'history', 'approve'].includes(p) ? p : 'home');
+    show(['home', 'checkin', 'ot', 'leave', 'history', 'approve'].includes(p) ? p : 'home');
   } catch (e) {
     $('loading').innerHTML = `<div class="card"><div class="msg err">เกิดข้อผิดพลาด: ${esc(e.message)}</div><button class="btn2" style="margin-top:12px" onclick="location.reload()">ลองใหม่</button></div>`;
   }
@@ -251,17 +304,21 @@ async function doRegister() {
 /* ---------- ลงเวลา ---------- */
 function tick() {
   const d = new Date();
-  $('clock').textContent = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  $('today').textContent = d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const time = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const date = d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  PUNCH.forEach(P => { $(P + 'Clock').textContent = time; $(P + 'Date').textContent = date; });
 }
 setInterval(tick, 1000); tick();
 
 function renderToday() {
   const t = ME?.today || {};
-  $('tIn').textContent = t.in || '-';
-  $('tOut').textContent = t.out || '-';
-  $('btnIn').disabled = !!t.in;
-  $('btnOut').disabled = !t.in || !!t.out;
+  PUNCH.forEach(P => {
+    if (!$(P + 'Off').classList.contains('hidden')) return;     // กำลังรอยืนยันนอกสถานที่
+    $(P + 'In').textContent = t.in || '-';
+    $(P + 'Out').textContent = t.out || '-';
+    $(P + 'BtnIn').disabled = !!t.in;
+    $(P + 'BtnOut').disabled = !t.in || !!t.out;
+  });
 }
 
 function getPosition() {
@@ -269,21 +326,59 @@ function getPosition() {
     { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }));
 }
 
-async function punch(action) {
-  $('btnIn').disabled = $('btnOut').disabled = true;
-  setMsg($('punchMsg'), { msg: 'กำลังหาตำแหน่ง GPS...' });
+async function punch(action, P) {
+  $(P + 'BtnIn').disabled = $(P + 'BtnOut').disabled = true;
+  $(P + 'Off').classList.add('hidden');
+  setMsg($(P + 'Msg'), { msg: 'กำลังหาตำแหน่ง GPS...' });
   try {
     const pos = await getPosition();
-    setMsg($('punchMsg'), { msg: 'กำลังบันทึก...' });
-    const r = await api(action, { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy });
-    setMsg($('punchMsg'), r);
-    if (r.ok) ME.today[action === 'checkin' ? 'in' : 'out'] = r.time;
+    POS[P] = { action, lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
   } catch (e) {
-    const m = e.code === 1 ? 'กรุณาอนุญาตให้ LINE เข้าถึงตำแหน่ง (Location) ในการตั้งค่ามือถือ'
-            : e.code ? 'หาตำแหน่งไม่ได้ ลองขยับไปที่โล่งแล้วกดใหม่'
-            : 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง';
-    setMsg($('punchMsg'), { ok: false, msg: m });
+    setMsg($(P + 'Msg'), { ok: false, msg: e.code === 1 ? 'กรุณาอนุญาตให้ LINE เข้าถึงตำแหน่ง (Location) ในการตั้งค่ามือถือ'
+                                                     : 'หาตำแหน่งไม่ได้ ลองขยับไปที่โล่งแล้วกดใหม่' });
+    return renderToday();
   }
+  await sendPunch(P, '');
+}
+
+async function sendPunch(P, note) {
+  const p = POS[P];
+  setMsg($(P + 'Msg'), { msg: 'กำลังบันทึก...' });
+  $(P + 'OffOk').disabled = true;
+  try {
+    const r = await api(p.action, { lat: p.lat, lng: p.lng, accuracy: p.accuracy, note });
+    if (!r.ok && r.offsite) {                                   // นอกรัศมีสาขา: ขอให้ระบุสถานที่ก่อนบันทึก
+      setMsg($(P + 'Msg'), { warn: true, msg: r.msg, detail: r.detail });
+      $(P + 'OffAddr').textContent = r.address ? '📍 ' + r.address : '';
+      $(P + 'Off').classList.remove('hidden');
+      $(P + 'OffOk').disabled = false;
+      $(P + 'OffNote').focus();
+      return;
+    }
+    setMsg($(P + 'Msg'), r.ok && r.offsite ? { ...r, warn: true } : r);
+    if (r.ok) {
+      ME.today[p.action === 'checkin' ? 'in' : 'out'] = r.time;
+      $(P + 'Off').classList.add('hidden');
+      $(P + 'OffNote').value = '';
+    }
+  } catch (e) {
+    setMsg($(P + 'Msg'), { ok: false, msg: 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง' });
+    $(P + 'OffOk').disabled = false;
+    if (!$(P + 'Off').classList.contains('hidden')) return;
+  }
+  renderToday();
+}
+
+function confirmOff(P) {
+  const note = $(P + 'OffNote').value.trim();
+  if (!note) { setMsg($(P + 'Msg'), { ok: false, msg: 'กรุณาระบุว่าอยู่ที่ไหน / ไปทำอะไร' }); return $(P + 'OffNote').focus(); }
+  sendPunch(P, note);
+}
+
+function cancelOff(P) {
+  $(P + 'Off').classList.add('hidden');
+  $(P + 'OffNote').value = '';
+  setMsg($(P + 'Msg'), { msg: 'ยกเลิกแล้ว ยังไม่ได้บันทึกเวลา' });
   renderToday();
 }
 
