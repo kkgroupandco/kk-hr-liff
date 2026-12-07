@@ -58,6 +58,29 @@
   .offbox { background:#FFF9F4; border:1px solid #F7C9A6; border-radius:12px; padding:12px; margin-top:12px; }
   .big button { padding:20px 14px; font-size:18px; }
   .linkbtn { background:none; color:var(--g); font-size:14px; font-weight:400; padding:10px; text-decoration:underline; }
+  /* ปฏิทิน */
+  .cal-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+  .cal-head b { font-size:17px; color:var(--g); }
+  .cal-head button { width:44px; padding:8px; font-size:20px; line-height:1; }
+  .cal-grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; }
+  .cal-dow span { text-align:center; font-size:12px; color:var(--m); padding:2px 0 4px; }
+  .cal-dow span:nth-child(n+6) { color:var(--b-text); }
+  .cal-cell { width:100%; min-height:50px; padding:5px 2px 4px; border:1px solid var(--line); border-radius:10px; background:#fff;
+              display:flex; flex-direction:column; align-items:center; gap:2px; font-size:14px; font-weight:600; color:var(--t); }
+  div.cal-cell { visibility:hidden; }
+  .cal-cell.wknd { background:#F1F3F7; color:#9AA1AC; }
+  .cal-cell.hol { background:var(--b-soft); color:var(--b-text); border-color:#F7C9A6; }
+  .cal-cell.today { border:2px solid var(--g); }
+  .cal-cell.sel { background:var(--g); color:#fff; border-color:var(--g); }
+  .cal-cell .hn { font-size:9.5px; font-weight:600; }
+  .cal-cell .lc { font-size:10.5px; min-width:18px; padding:0 5px; border-radius:99px; background:var(--g); color:#fff; font-weight:600; }
+  .cal-cell .lc.me { background:var(--b); }
+  .cal-cell.sel .lc { background:#fff; color:var(--g); }
+  .cal-legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:12px; font-size:12px; color:var(--m); }
+  .cal-legend i { display:inline-block; width:12px; height:12px; border-radius:4px; vertical-align:-2px; margin-right:4px; }
+  .cal-loading { grid-column:1 / -1; text-align:center; padding:30px 0; color:var(--m); }
+  .badge.me { background:var(--b-soft); color:var(--b-text); }
+  .row > .badge { align-self:center; }
   .hidden { display:none !important; }
   .center { text-align:center; padding:40px 0; color:var(--m); }
 </style>
@@ -73,6 +96,7 @@
     <button data-p="home" onclick="show('home')">ลงเวลา</button>
     <button data-p="ot" onclick="show('ot')">ขอ OT</button>
     <button data-p="leave" onclick="show('leave')">ขอลา</button>
+    <button data-p="calendar" onclick="show('calendar')">ปฏิทิน</button>
     <button data-p="history" onclick="show('history')">ประวัติ</button>
     <button data-p="approve" id="navApprove" class="hidden" onclick="show('approve')">อนุมัติคำขอ</button>
   </div>
@@ -200,6 +224,28 @@
     </div>
   </section>
 
+  <!-- ปฏิทินบริษัท (page=calendar) -->
+  <section id="calendar" class="hidden">
+    <div class="card">
+      <div class="cal-head">
+        <button class="btn2" onclick="calMove(-1)" aria-label="เดือนก่อน">‹</button>
+        <b id="calTitle"></b>
+        <button class="btn2" onclick="calMove(1)" aria-label="เดือนถัดไป">›</button>
+      </div>
+      <div class="cal-grid cal-dow"><span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span>ส</span><span>อา</span></div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-legend">
+        <span><i style="background:var(--b-soft);border:1px solid #F7C9A6"></i>วันหยุดบริษัท</span>
+        <span><i style="background:#F1F3F7"></i>วันหยุดประจำสัปดาห์</span>
+        <span><i style="background:var(--g)"></i>จำนวนคนลา</span>
+        <span><i style="background:var(--b)"></i>มีวันลาของคุณ</span>
+      </div>
+    </div>
+    <div class="card" id="calDay"></div>
+    <div class="card"><h3>วันหยุดบริษัทเดือนนี้</h3><div id="calHolList"></div></div>
+    <div class="card"><h3>ทีมงานที่ลาเดือนนี้</h3><div id="calLeaveList"></div></div>
+  </section>
+
   <!-- ประวัติ -->
   <section id="history" class="hidden">
     <div class="card"><h3>ลงเวลาล่าสุด</h3><div id="hAtt" class="muted">กำลังโหลด...</div></div>
@@ -217,11 +263,10 @@
 /* ======== ตั้งค่า 2 ค่านี้ ======== */
 const LIFF_ID = '2012903229-gXliQaWX';                                  // เช่น 2001234567-AbCdEfGh
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyRgsuguYKfzxcomktV9IgEM0OddW-IpKCy25kMdKxeQjCVh4cxok9dSv_kBJTHB6RZ4Q/exec';  // URL Web App ของ Apps Script
-/* ================================= */
 
 let ME = null;
 const $ = id => document.getElementById(id);
-const PAGES = ['loading', 'register', 'home', 'checkin', 'ot', 'leave', 'history', 'approve'];
+const PAGES = ['loading', 'register', 'home', 'checkin', 'ot', 'leave', 'calendar', 'history', 'approve'];
 const PUNCH = ['h', 'c'];        // h = การ์ดลงเวลาในหน้าภาพรวม, c = หน้า checkin
 const POS = {};                  // ตำแหน่งล่าสุดที่รอยืนยันนอกสถานที่
 const STATUS_TH = { PENDING: 'รออนุมัติ', APPROVED: 'อนุมัติ', REJECTED: 'ไม่อนุมัติ', CANCELLED: 'ยกเลิก' };
@@ -251,6 +296,7 @@ function show(p) {
     b.className = b.dataset.p === p ? 'btn' : 'btn2';
   });
   if (p === 'history') loadHistory();
+  if (p === 'calendar') loadCalendar();
   if (p === 'approve') loadPending();
 }
 
@@ -279,7 +325,7 @@ async function main() {
     otHint(); calcHours(); renderToday(); renderBalance(); lvChange();
     let p = getPage();
     if (p === 'approve' && !r.emp.isManager) p = 'home';
-    show(['home', 'checkin', 'ot', 'leave', 'history', 'approve'].includes(p) ? p : 'home');
+    show(['home', 'checkin', 'ot', 'leave', 'calendar', 'history', 'approve'].includes(p) ? p : 'home');
   } catch (e) {
     $('loading').innerHTML = `<div class="card"><div class="msg err">เกิดข้อผิดพลาด: ${esc(e.message)}</div><button class="btn2" style="margin-top:12px" onclick="location.reload()">ลองใหม่</button></div>`;
   }
@@ -468,6 +514,79 @@ async function submitLeave() {
     if (r.ok) { $('lvReason').value = ''; $('lvFile').value = ''; refreshStatus(); }
   } catch (e) { setMsg($('lvMsg'), { ok: false, msg: e.message || 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง' }); }
   $('btnLv').disabled = false;
+}
+
+/* ---------- ปฏิทินบริษัท ---------- */
+const CAL = { month: null, data: null, sel: null };
+const pad2 = n => String(n).padStart(2, '0');
+const toD = ds => { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m - 1, d); };
+const thMonth = ym => toD(ym + '-01').toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+const thDay = ds => toD(ds).toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const thShort = ds => toD(ds).toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' });
+const PERIOD_SHORT = { AM: 'ครึ่งเช้า', PM: 'ครึ่งบ่าย' };
+
+async function loadCalendar() {
+  if (!CAL.month) CAL.month = localDate().slice(0, 7);
+  $('calTitle').textContent = thMonth(CAL.month);
+  $('calGrid').innerHTML = '<div class="cal-loading">กำลังโหลด...</div>';
+  try {
+    const r = await api('calendar', { month: CAL.month });
+    if (!r.ok) throw new Error(r.msg);
+    CAL.data = r;
+    if (!CAL.sel || !CAL.sel.startsWith(r.month)) CAL.sel = r.today.startsWith(r.month) ? r.today : r.month + '-01';
+    renderCalendar();
+  } catch (e) {
+    $('calGrid').innerHTML = `<div class="cal-loading">โหลดไม่สำเร็จ: ${esc(e.message)}</div>`;
+  }
+}
+
+function calMove(n) {
+  const d = toD(CAL.month + '-01'); d.setMonth(d.getMonth() + n);
+  CAL.month = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; CAL.sel = null;
+  loadCalendar();
+}
+
+function renderCalendar() {
+  const r = CAL.data;
+  const first = toD(r.month + '-01');
+  const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const hol = Object.fromEntries(r.holidays.map(h => [h.date, h.name]));
+  const off = new Set(r.nonWork);
+  const byDate = {};
+  r.leaves.forEach(l => (byDate[l.date] = byDate[l.date] || []).push(l));
+
+  let html = '<div class="cal-cell"></div>'.repeat((first.getDay() + 6) % 7);    // เริ่มสัปดาห์วันจันทร์
+  for (let d = 1; d <= days; d++) {
+    const ds = `${r.month}-${pad2(d)}`, lv = byDate[ds] || [];
+    const cls = ['cal-cell', hol[ds] ? 'hol' : off.has(ds) ? 'wknd' : '', ds === r.today ? 'today' : '', ds === CAL.sel ? 'sel' : ''].join(' ');
+    html += `<button class="${cls}" onclick="CAL.sel='${ds}';renderCalendar()">${d}` +
+      (hol[ds] ? '<span class="hn">หยุด</span>' : '') +
+      (lv.length ? `<span class="lc ${lv.some(x => x.mine) ? 'me' : ''}">${lv.length}</span>` : '') + '</button>';
+  }
+  $('calGrid').innerHTML = html;
+
+  // รายละเอียดวันที่เลือก
+  const sel = CAL.sel, lv = byDate[sel] || [];
+  $('calDay').innerHTML = `<h3>${thDay(sel)}</h3>` +
+    (hol[sel] ? `<div class="hint b">🎌 ${esc(hol[sel])}</div>` : off.has(sel) ? '<p class="muted">วันหยุดประจำสัปดาห์</p>' : '') +
+    (lv.length ? lv.map(x => `<div class="row"><span>${x.mine ? '⭐ ' : ''}<b>${esc(x.name)}</b>${x.dept ? `<br><small class="muted">${esc(x.dept)}</small>` : ''}</span>` +
+       `<span class="badge ${x.mine ? 'me' : ''}">${esc(x.type)}${PERIOD_SHORT[x.period] ? ' · ' + PERIOD_SHORT[x.period] : ''}</span></div>`).join('')
+     : (!hol[sel] && !off.has(sel) ? '<p class="muted">ไม่มีใครลาวันนี้ ✅</p>' : ''));
+
+  // วันหยุดบริษัททั้งเดือน
+  $('calHolList').innerHTML = r.holidays.length
+    ? r.holidays.map(h => `<div class="row"><span>${thShort(h.date)}</span><span>${esc(h.name)}</span></div>`).join('')
+    : '<p class="muted">ไม่มีวันหยุดบริษัทในเดือนนี้</p>';
+
+  // สรุปรายคนทั้งเดือน
+  const people = {};
+  r.leaves.forEach(l => { (people[l.id] = people[l.id] || { name: l.name, mine: l.mine, items: [] }).items.push(l); });
+  const list = Object.values(people).sort((a, b) => (a.mine ? -1 : b.mine ? 1 : a.name.localeCompare(b.name, 'th')));
+  $('calLeaveList').innerHTML = list.length ? list.map(p => {
+    const total = p.items.reduce((s, x) => s + (x.period === 'FULL' ? 1 : 0.5), 0);
+    const dates = p.items.map(x => toD(x.date).getDate() + (PERIOD_SHORT[x.period] ? `(${PERIOD_SHORT[x.period]})` : '')).join(', ');
+    return `<div class="row"><span>${p.mine ? '⭐ ' : ''}<b>${esc(p.name)}</b><br><small class="muted">วันที่ ${esc(dates)}</small></span><span class="badge ${p.mine ? 'me' : ''}">${total} วัน</span></div>`;
+  }).join('') : '<p class="muted">เดือนนี้ยังไม่มีใครลา</p>';
 }
 
 /* ---------- ประวัติ ---------- */
