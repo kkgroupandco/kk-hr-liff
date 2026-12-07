@@ -75,12 +75,27 @@
   .cal-cell .hn { font-size:9.5px; font-weight:600; }
   .cal-cell .lc { font-size:10.5px; min-width:18px; padding:0 5px; border-radius:99px; background:var(--g); color:#fff; font-weight:600; }
   .cal-cell .lc.me { background:var(--b); }
+  .cal-cell .ev { font-size:9.5px; font-weight:700; color:var(--g); background:#fff; border:1px solid var(--g); border-radius:4px; padding:0 4px; line-height:1.4; }
+  .cal-cell.sel .ev { border-color:#fff; }
+  .evcard { border-left:4px solid var(--g); background:var(--g-soft); border-radius:10px; padding:10px 12px; margin-top:8px; }
+  .evcard b { color:var(--g); } .evcard .muted { margin-top:2px; }
   .cal-cell.sel .lc { background:#fff; color:var(--g); }
   .cal-legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:12px; font-size:12px; color:var(--m); }
   .cal-legend i { display:inline-block; width:12px; height:12px; border-radius:4px; vertical-align:-2px; margin-right:4px; }
   .cal-loading { grid-column:1 / -1; text-align:center; padding:30px 0; color:var(--m); }
   .badge.me { background:var(--b-soft); color:var(--b-text); }
   .row > .badge { align-self:center; }
+  /* หน้ายืนยันหลังส่งคำขอ */
+  .done { text-align:center; padding:28px 18px 18px; }
+  .done .ic { width:76px; height:76px; border-radius:50%; background:var(--g); color:#fff; font-size:42px; font-weight:700;
+              display:flex; align-items:center; justify-content:center; margin:0 auto 14px; box-shadow:0 0 0 8px var(--g-soft); animation:pop .35s ease-out; }
+  .done.lv .ic { background:var(--b); box-shadow:0 0 0 8px var(--b-soft); }
+  .done h2 { margin:0 0 4px; font-size:20px; color:var(--g); }
+  .done.lv h2 { color:var(--b-text); }
+  .done .sub { color:var(--m); font-size:14px; margin-bottom:16px; white-space:pre-line; }
+  .done .sum { text-align:left; background:var(--bg); border-radius:12px; padding:4px 14px; margin-bottom:16px; }
+  .done .acts { display:grid; gap:8px; }
+  @keyframes pop { 0% { transform:scale(.4); opacity:0; } 80% { transform:scale(1.08); } 100% { transform:scale(1); opacity:1; } }
   .hidden { display:none !important; }
   .center { text-align:center; padding:40px 0; color:var(--m); }
 </style>
@@ -174,7 +189,8 @@
 
   <!-- ขอ OT -->
   <section id="ot" class="hidden">
-    <div class="card">
+    <div class="card done hidden" id="otDone"></div>
+    <div class="card" id="otForm">
       <h3>ขออนุมัติ OT</h3>
       <label>เงื่อนไขการขอ</label>
       <select id="otType" onchange="otHint()"></select>
@@ -194,6 +210,8 @@
 
   <!-- ขอลา -->
   <section id="leave" class="hidden">
+    <div class="card done lv hidden" id="lvDone"></div>
+    <div id="lvForm">
     <div class="card">
       <h3>วันลาคงเหลือปีนี้</h3>
       <div class="grid3" id="leaveBal"></div>
@@ -222,6 +240,7 @@
       <button class="btn-b" id="btnLv" style="margin-top:14px" onclick="submitLeave()">ส่งคำขอลา</button>
       <div class="msg" id="lvMsg"></div>
     </div>
+    </div>
   </section>
 
   <!-- ปฏิทินบริษัท (page=calendar) -->
@@ -239,9 +258,11 @@
         <span><i style="background:#F1F3F7"></i>วันหยุดประจำสัปดาห์</span>
         <span><i style="background:var(--g)"></i>จำนวนคนลา</span>
         <span><i style="background:var(--b)"></i>มีวันลาของคุณ</span>
+        <span><i style="background:#fff;border:1.5px solid var(--g)"></i>กิจกรรมบริษัท</span>
       </div>
     </div>
     <div class="card" id="calDay"></div>
+    <div class="card"><h3>กิจกรรมบริษัทเดือนนี้</h3><div id="calEvList"></div></div>
     <div class="card"><h3>วันหยุดบริษัทเดือนนี้</h3><div id="calHolList"></div></div>
     <div class="card"><h3>ทีมงานที่ลาเดือนนี้</h3><div id="calLeaveList"></div></div>
   </section>
@@ -263,6 +284,7 @@
 /* ======== ตั้งค่า 2 ค่านี้ ======== */
 const LIFF_ID = '2012903229-gXliQaWX';                                  // เช่น 2001234567-AbCdEfGh
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyRgsuguYKfzxcomktV9IgEM0OddW-IpKCy25kMdKxeQjCVh4cxok9dSv_kBJTHB6RZ4Q/exec';  // URL Web App ของ Apps Script
+/* ================================= */
 
 let ME = null;
 const $ = id => document.getElementById(id);
@@ -295,6 +317,7 @@ function show(p) {
     if (b.id === 'navApprove' && !ME?.emp.isManager) return;
     b.className = b.dataset.p === p ? 'btn' : 'btn2';
   });
+  if (p === 'ot' || p === 'leave') resetDone(p === 'ot' ? 'ot' : 'lv');
   if (p === 'history') loadHistory();
   if (p === 'calendar') loadCalendar();
   if (p === 'approve') loadPending();
@@ -445,10 +468,16 @@ async function submitOT() {
   $('btnOt').disabled = true;
   setMsg($('otMsg'), { msg: 'กำลังส่ง...' });
   try {
-    const r = await api('ot', { otType: $('otType').value, date: $('otDate').value, start: $('otStart').value,
-                                end: $('otEnd').value, reason: $('otReason').value });
-    setMsg($('otMsg'), r);
-    if (r.ok) $('otReason').value = '';
+    const sent = { otType: $('otType').value, date: $('otDate').value, start: $('otStart').value,
+                   end: $('otEnd').value, reason: $('otReason').value };
+    const r = await api('ot', sent);
+    if (r.ok) {
+      const type = (ME.otTypes.find(x => x.code === sent.otType) || {}).label || '';
+      showDone('ot', 'ส่งคำขอ OT แล้ว', r.detail, [
+        ['เงื่อนไข', type.replace(/^\d\)\s*/, '')], ['วันที่', thShort(sent.date)],
+        ['เวลา', `${sent.start}–${sent.end} (${$('otHours').textContent.replace(/^รวม\s*/, '')})`], ['รายละเอียด', sent.reason.trim()]]);
+      $('otReason').value = ''; $('otMsg').textContent = ''; $('otMsg').className = 'msg';
+    } else setMsg($('otMsg'), r);
   } catch (e) { setMsg($('otMsg'), { ok: false, msg: 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง' }); }
   $('btnOt').disabled = false;
 }
@@ -508,10 +537,20 @@ async function submitLeave() {
   setMsg($('lvMsg'), { msg: 'กำลังส่ง...' });
   try {
     const file = await readAttachment($('lvFile').files[0]);
-    const r = await api('leave', { leaveType: $('lvType').value, start: $('lvStart').value, end: $('lvEnd').value,
-                                   period: $('lvPeriod').value, reason: $('lvReason').value, file });
-    setMsg($('lvMsg'), r);
-    if (r.ok) { $('lvReason').value = ''; $('lvFile').value = ''; refreshStatus(); }
+    const sent = { leaveType: $('lvType').value, start: $('lvStart').value, end: $('lvEnd').value,
+                   period: $('lvPeriod').value, reason: $('lvReason').value, file };
+    const r = await api('leave', sent);
+    if (r.ok) {
+      const lt = (ME.leaveTypes.find(x => x.code === sent.leaveType) || {}).label || 'ลา';
+      const per = { AM: ' (ครึ่งวันเช้า)', PM: ' (ครึ่งวันบ่าย)' }[sent.period] || '';
+      const [days, ...notes] = String(r.detail || '').split(' · ');
+      showDone('lv', r.msg || `ส่งคำขอ${lt}แล้ว`, notes.join(' · '), [
+        ['ประเภท', lt],
+        ['วันที่', sent.start === sent.end ? thShort(sent.start) + per : `${thShort(sent.start)} – ${thShort(sent.end)}`],
+        ['จำนวน', days], ['เหตุผล', sent.reason.trim()], ...(file ? [['เอกสารแนบ', '📎 แนบแล้ว']] : [])]);
+      $('lvReason').value = ''; $('lvFile').value = ''; $('lvMsg').textContent = ''; $('lvMsg').className = 'msg';
+      refreshStatus();
+    } else setMsg($('lvMsg'), r);
   } catch (e) { setMsg($('lvMsg'), { ok: false, msg: e.message || 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง' }); }
   $('btnLv').disabled = false;
 }
@@ -552,8 +591,12 @@ function renderCalendar() {
   const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
   const hol = Object.fromEntries(r.holidays.map(h => [h.date, h.name]));
   const off = new Set(r.nonWork);
-  const byDate = {};
+  const byDate = {}, evByDate = {};
   r.leaves.forEach(l => (byDate[l.date] = byDate[l.date] || []).push(l));
+  (r.events || []).forEach(e => (evByDate[e.date] = evByDate[e.date] || []).push(e));
+  const evCard = e => `<div class="evcard"><b>📌 ${esc(e.title)}</b>
+    <div class="muted">🕒 ${esc(e.time)}${e.start !== e.end ? ` · ${thShort(e.start)} – ${thShort(e.end)}` : ''}${e.location ? ` · 📍 ${esc(e.location)}` : ''}</div>
+    ${e.detail ? `<div class="muted">${esc(e.detail)}</div>` : ''}${e.audience ? `<div class="muted">สำหรับ: ${esc(e.audience)}</div>` : ''}</div>`;
 
   let html = '<div class="cal-cell"></div>'.repeat((first.getDay() + 6) % 7);    // เริ่มสัปดาห์วันจันทร์
   for (let d = 1; d <= days; d++) {
@@ -561,6 +604,7 @@ function renderCalendar() {
     const cls = ['cal-cell', hol[ds] ? 'hol' : off.has(ds) ? 'wknd' : '', ds === r.today ? 'today' : '', ds === CAL.sel ? 'sel' : ''].join(' ');
     html += `<button class="${cls}" onclick="CAL.sel='${ds}';renderCalendar()">${d}` +
       (hol[ds] ? '<span class="hn">หยุด</span>' : '') +
+      (evByDate[ds] ? `<span class="ev">${evByDate[ds].length > 1 ? evByDate[ds].length + ' งาน' : 'งาน'}</span>` : '') +
       (lv.length ? `<span class="lc ${lv.some(x => x.mine) ? 'me' : ''}">${lv.length}</span>` : '') + '</button>';
   }
   $('calGrid').innerHTML = html;
@@ -569,9 +613,19 @@ function renderCalendar() {
   const sel = CAL.sel, lv = byDate[sel] || [];
   $('calDay').innerHTML = `<h3>${thDay(sel)}</h3>` +
     (hol[sel] ? `<div class="hint b">🎌 ${esc(hol[sel])}</div>` : off.has(sel) ? '<p class="muted">วันหยุดประจำสัปดาห์</p>' : '') +
+    (evByDate[sel] || []).map(evCard).join('') + ((evByDate[sel] || []).length && lv.length ? '<div style="height:8px"></div>' : '') +
     (lv.length ? lv.map(x => `<div class="row"><span>${x.mine ? '⭐ ' : ''}<b>${esc(x.name)}</b>${x.dept ? `<br><small class="muted">${esc(x.dept)}</small>` : ''}</span>` +
        `<span class="badge ${x.mine ? 'me' : ''}">${esc(x.type)}${PERIOD_SHORT[x.period] ? ' · ' + PERIOD_SHORT[x.period] : ''}</span></div>`).join('')
-     : (!hol[sel] && !off.has(sel) ? '<p class="muted">ไม่มีใครลาวันนี้ ✅</p>' : ''));
+     : (!hol[sel] && !off.has(sel) && !evByDate[sel] ? '<p class="muted">ไม่มีใครลา และไม่มีกิจกรรมวันนี้ ✅</p>' : ''));
+
+  // กิจกรรมทั้งเดือน (งานหลายวันแสดงครั้งเดียว)
+  const seen = new Set();
+  const evMonth = (r.events || []).filter(e => { const k = e.title + '|' + e.start; if (seen.has(k)) return false; seen.add(k); return true; });
+  $('calEvList').innerHTML = evMonth.length
+    ? evMonth.map(e => `<div class="row" style="cursor:pointer" onclick="CAL.sel='${e.date}';renderCalendar();scrollTo({top:0,behavior:'smooth'})">
+        <span><b>${esc(e.title)}</b><br><small class="muted">${esc(e.time)}${e.location ? ' · ' + esc(e.location) : ''}</small></span>
+        <span class="muted">${thShort(e.start)}${e.start !== e.end ? ' – ' + thShort(e.end) : ''}</span></div>`).join('')
+    : '<p class="muted">ไม่มีกิจกรรมบริษัทในเดือนนี้</p>';
 
   // วันหยุดบริษัททั้งเดือน
   $('calHolList').innerHTML = r.holidays.length
@@ -587,6 +641,29 @@ function renderCalendar() {
     const dates = p.items.map(x => toD(x.date).getDate() + (PERIOD_SHORT[x.period] ? `(${PERIOD_SHORT[x.period]})` : '')).join(', ');
     return `<div class="row"><span>${p.mine ? '⭐ ' : ''}<b>${esc(p.name)}</b><br><small class="muted">วันที่ ${esc(dates)}</small></span><span class="badge ${p.mine ? 'me' : ''}">${total} วัน</span></div>`;
   }).join('') : '<p class="muted">เดือนนี้ยังไม่มีใครลา</p>';
+}
+
+/* ---------- หน้ายืนยันหลังส่งคำขอ ---------- */
+function showDone(k, title, sub, rows) {
+  const box = $(k + 'Done');
+  box.innerHTML = `<div class="ic">✓</div><h2>${esc(title)}</h2>
+    <div class="sub">${esc(sub || 'รอหัวหน้าอนุมัติ')}</div>
+    <div class="sum">${rows.filter(r => r[1]).map(r => `<div class="row"><span class="muted">${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join('')}
+      <div class="row"><span class="muted">สถานะ</span><span class="badge PENDING">รออนุมัติ</span></div></div>
+    <p class="muted" style="margin:0 0 14px">ระบบจะแจ้งผลการอนุมัติทาง LINE</p>
+    <div class="acts">
+      <button class="${k === 'lv' ? 'btn-b' : 'btn'}" onclick="resetDone('${k}')">ส่งคำขอ${k === 'lv' ? 'ลา' : ' OT '}อีกครั้ง</button>
+      <button class="btn2" onclick="show('history')">ดูประวัติคำขอ</button>
+      ${liff.isInClient && liff.isInClient() ? '<button class="btn2" onclick="liff.closeWindow()">ปิดหน้านี้</button>' : ''}
+    </div>`;
+  $(k + 'Form').classList.add('hidden');
+  box.classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetDone(k) {
+  $(k + 'Done').classList.add('hidden');
+  $(k + 'Form').classList.remove('hidden');
 }
 
 /* ---------- ประวัติ ---------- */
